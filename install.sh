@@ -152,9 +152,15 @@ cp -r "$THEME/lockscreen/icons" "$LSD/"
 LSVIDEO="$WALLDIR/winter-cherry-blossom-60fps.mp4"
 if [ -f "$LSVIDEO" ]; then
     ln -sf "$LSVIDEO" "$LSD/bg.mp4"
-    ffmpeg -v error -y -i "$LSVIDEO" -frames:v 1 "$LSD/bg.png" || true
+    # first frame (seamless switch to video) + a pre-blurred copy for the greeter's own wallpaper,
+    # which is what shows while the lock screen QML is still loading
+    ffmpeg -v error -y -i "$LSVIDEO" -frames:v 1 -q:v 2 "$LSD/bg.jpg" || true
+    magick "$LSD/bg.jpg" -blur 0x7 -modulate 88,105 -quality 92 "$LSD/bg-blur.jpg" 2>/dev/null || cp "$LSD/bg.jpg" "$LSD/bg-blur.jpg"
+    for k in Image PreviewImage; do
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key $k "file://$LSD/bg-blur.jpg"
+    done
 else
-    echo "Видео для экрана блокировки не найдено ($LSVIDEO) — запусти с --wallpapers или положи свои bg.mp4/bg.png в $LSD"
+    echo "Видео для экрана блокировки не найдено ($LSVIDEO) — запусти с --wallpapers или положи свои bg.mp4/bg.jpg в $LSD"
 fi
 mkdir -p "$HOME/.config/systemd/user/plasma-kwin_wayland.service.d"
 cat > "$HOME/.config/systemd/user/plasma-kwin_wayland.service.d/senko-lockscreen.conf" <<'EOF'
