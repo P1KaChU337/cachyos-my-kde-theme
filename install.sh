@@ -3,15 +3,17 @@
 #   ./install.sh              — поставить всё (виджеты, эффекты, шрифты, терминал, каву), панели не трогать
 #   ./install.sh --layout     — плюс пересоздать панели и рабочий стол как в теме (удалит текущие панели!)
 #   ./install.sh --wallpapers — плюс скачать и подготовить живые обои
+#   ./install.sh --sddm       — плюс тема экрана входа SDDM (спросит пароль sudo)
 set -euo pipefail
 
 THEME="$(cd "$(dirname "$0")" && pwd)"
-LAYOUT=0; WALLS=0
+LAYOUT=0; WALLS=0; SDDM=0
 for a in "$@"; do
     case "$a" in
         --layout) LAYOUT=1 ;;
         --wallpapers) WALLS=1 ;;
-        -h|--help) sed -n 2,6p "$0"; exit 0 ;;
+        --sddm) SDDM=1 ;;
+        -h|--help) sed -n 2,7p "$0"; exit 0 ;;
         *) echo "Неизвестный параметр: $a"; exit 1 ;;
     esac
 done
@@ -33,11 +35,15 @@ CV=$(pacman -Q plasma6-applets-panel-colorizer | awk '{print $2}')
 case "$CV" in 8.1.0*) ;; *) echo "Внимание: патч рассчитан на Panel Colorizer 8.1.0, установлен $CV — может не наложиться." ;; esac
 
 # ---------- шрифты ----------
-say "Шрифты: Nunito и Maple Mono NF"
+say "Шрифты: Nunito, Righteous и Maple Mono NF"
 FONTS="$HOME/.local/share/fonts"
 if ! fc-list | grep -q "Nunito"; then
     mkdir -p "$FONTS/Nunito"
     curl -sSL -o "$FONTS/Nunito/Nunito[wght].ttf" "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
+fi
+if ! fc-list | grep -q "Righteous"; then
+    mkdir -p "$FONTS/Righteous"
+    curl -sSL -o "$FONTS/Righteous/Righteous-Regular.ttf" "https://github.com/google/fonts/raw/main/ofl/righteous/Righteous-Regular.ttf"
 fi
 if ! fc-list | grep -q "Maple Mono NF"; then
     mkdir -p "$FONTS/MapleMono"
@@ -124,6 +130,45 @@ WALLDIR="$HOME/.local/share/wallpapers/senko-live"
 if [ "$WALLS" = 1 ]; then
     say "Живые обои (это займёт несколько минут)"
     bash "$THEME/tools/get-wallpapers.sh" "$WALLDIR"
+fi
+
+# ---------- экран блокировки ----------
+# kscreenlocker берёт QML из shell-пакета, имя которого в PLASMA_DEFAULT_SHELL (окружение KWin).
+# Делаем копию системного shell-пакета со своим LockScreenUi.qml и подсовываем её только KWin.
+say "Экран блокировки Senko"
+LS="$HOME/.local/share/plasma/shells/senko.lockscreen"
+rm -rf "$LS"; cp -r /usr/share/plasma/shells/org.kde.plasma.desktop "$LS"
+python3 - "$LS/metadata.json" <<'EOF'
+import json, sys
+p = sys.argv[1]; m = json.load(open(p)); k = m["KPlugin"]
+for key in [x for x in k if x.startswith(("Name[", "Description["))]: del k[key]
+k.update(Id="senko.lockscreen", Name="Senko Lockscreen", Description="Desktop shell copy used only for the Senko lock screen")
+json.dump(m, open(p, "w"), indent=4, ensure_ascii=False)
+EOF
+LSD="$LS/contents/lockscreen"
+cp "$LSD/LockScreenUi.qml" "$LSD/LockScreenUi.qml.stock"
+cp "$THEME/lockscreen/LockScreenUi.qml" "$LSD/"
+cp -r "$THEME/lockscreen/icons" "$LSD/"
+LSVIDEO="$WALLDIR/winter-cherry-blossom-60fps.mp4"
+if [ -f "$LSVIDEO" ]; then
+    ln -sf "$LSVIDEO" "$LSD/bg.mp4"
+    ffmpeg -v error -y -ss 2 -i "$LSVIDEO" -frames:v 1 "$LSD/bg.png" || true
+else
+    echo "Видео для экрана блокировки не найдено ($LSVIDEO) — запусти с --wallpapers или положи свои bg.mp4/bg.png в $LSD"
+fi
+mkdir -p "$HOME/.config/systemd/user/plasma-kwin_wayland.service.d"
+cat > "$HOME/.config/systemd/user/plasma-kwin_wayland.service.d/senko-lockscreen.conf" <<'EOF'
+# Senko lock screen: удалить этот файл и перезайти, чтобы вернуть стандартный экран блокировки.
+[Service]
+Environment=PLASMA_DEFAULT_SHELL=senko.lockscreen
+EOF
+systemctl --user daemon-reload
+echo "Экран блокировки включится после перезахода в сессию."
+
+# ---------- экран входа SDDM ----------
+if [ "$SDDM" = 1 ]; then
+    say "Тема SDDM (нужен sudo)"
+    sudo bash "$THEME/sddm/install-sddm.sh" "$LSVIDEO"
 fi
 
 # ---------- раскладка панелей ----------

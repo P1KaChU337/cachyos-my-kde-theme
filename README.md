@@ -6,6 +6,10 @@
 
 ![Панель](screenshots/panel.png)
 
+| Экран блокировки | Ввод пароля | Экран входа SDDM |
+|---|---|---|
+| ![](screenshots/lockscreen-idle.jpg) | ![](screenshots/lockscreen.jpg) | ![](screenshots/sddm.jpg) |
+
 ## Что внутри
 
 | Часть | Что делает |
@@ -22,8 +26,10 @@
 | `kava-overlay` | Визуализатор CAVA волнами по нижним краям экрана (layer-shell, клики насквозь) |
 | `smoothmaximize` | Эффект KWin: плавное разворачивание окон без рывков |
 | `popupzoom` | Эффект KWin: меню панели появляются масштабированием от панели |
+| Экран блокировки | Свой QML для kscreenlocker: живые обои с лёгким размытием, градиентные часы, японская дата, датчики (CPU/GPU/RAM/батарея), плеер; по нажатию выезжает стеклянная карточка с аватаркой и паролем |
+| Экран входа SDDM | Тема `senko` в том же стиле: часы и дата слева, карточка входа справа, выбор сессии, сон/перезагрузка/выключение |
 | Терминал | Профиль Konsole «Senko», шрифт Maple Mono NF, промпт fish, fastfetch по блокам |
-| Шрифты | Интерфейс — [Nunito](https://fonts.google.com/specimen/Nunito), моноширинный — [Maple Mono NF](https://github.com/subframe7536/maple-font) |
+| Шрифты | Интерфейс — [Nunito](https://fonts.google.com/specimen/Nunito), ник на экранах входа — [Righteous](https://fonts.google.com/specimen/Righteous), моноширинный — [Maple Mono NF](https://github.com/subframe7536/maple-font) |
 
 ## Установка
 
@@ -40,7 +46,10 @@ git clone https://github.com/P1KaChU337/cachyos-my-kde-theme
 cd cachyos-my-kde-theme
 ./install.sh                          # виджеты, эффекты, шрифты, терминал, кава
 ./install.sh --layout --wallpapers    # + пересобрать панели и рабочий стол, скачать живые обои
+./install.sh --sddm                   # + тема экрана входа SDDM (спросит sudo)
 ```
+
+Экран блокировки и SDDM начинают работать после перезахода в сессию.
 
 - `--layout` **удаляет текущие панели** и собирает верхнюю панель и док как на скриншоте (перед этим делается бэкап конфигов).
 - `--wallpapers` скачивает обои и подгоняет их под твой экран. Сакура прогоняется через нейросети [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) и [RIFE](https://github.com/nihui/rife-ncnn-vulkan) (детализация + 60 к/с, нужна видеокарта с Vulkan, ~5 минут). Без нейросетей: `NO_AI=1 ./install.sh --wallpapers`.
@@ -66,6 +75,8 @@ W=1920 H=1200 SET_WALLPAPER=1 ./tools/enhance-wallpaper.sh видео.mp4 рез
 
 - Оформление Plasma **Senko Glass** (`plasma-theme/senko-glass`) — копия Breeze, у всплывающих окон фон цвета терминала `rgb(27,22,33)` с прозрачностью 0.78 и размытием. Откат: `plasma-apply-desktoptheme default`.
 - Patched Panel Colorizer лежит в `~/.local/share/plasma/plasmoids/` и перекрывает системный. **После обновления пакета Panel Colorizer** перезапусти `./install.sh`, чтобы наложить патч заново (`panel-colorizer/patches/`).
+- **Экран блокировки** — копия системного shell-пакета в `~/.local/share/plasma/shells/senko.lockscreen` со своим `LockScreenUi.qml`; KWin получает `PLASMA_DEFAULT_SHELL=senko.lockscreen` через `~/.config/systemd/user/plasma-kwin_wayland.service.d/senko-lockscreen.conf`. Откат: удалить этот файл и перезайти. Фон — ссылки `bg.mp4`/`bg.png` в папке `contents/lockscreen`. Посмотреть без блокировки: `/usr/lib/kscreenlocker_greet --testing --shell senko.lockscreen`. После крупного обновления Plasma перезапусти `./install.sh`, чтобы пересобрать пакет.
+- **SDDM** не видит домашнюю папку, поэтому видео и шрифты копируются внутрь темы (`/usr/share/sddm/themes/senko`) и в `/usr/share/fonts/senko-sddm`. Откат: `sudo cp /etc/sddm.conf.bak-senko /etc/sddm.conf`.
 - Встроенный эффект KWin «Fading Popups» выключен — его работу делает `popupzoom`.
 
 ## Благодарности
