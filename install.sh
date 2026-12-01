@@ -152,7 +152,7 @@ cp -r "$THEME/lockscreen/icons" "$LSD/"
 LSVIDEO="$WALLDIR/winter-cherry-blossom-60fps.mp4"
 if [ -f "$LSVIDEO" ]; then
     ln -sf "$LSVIDEO" "$LSD/bg.mp4"
-    ffmpeg -v error -y -ss 2 -i "$LSVIDEO" -frames:v 1 "$LSD/bg.png" || true
+    ffmpeg -v error -y -i "$LSVIDEO" -frames:v 1 "$LSD/bg.png" || true
 else
     echo "Видео для экрана блокировки не найдено ($LSVIDEO) — запусти с --wallpapers или положи свои bg.mp4/bg.png в $LSD"
 fi

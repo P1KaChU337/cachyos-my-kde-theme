@@ -136,9 +136,9 @@ Item {
 
         Image {
             anchors.fill: parent
-            source: "assets/bg.jpg"
+            source: "assets/bg.jpg"   // first frame of bg.mp4
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: false
         }
         VideoOutput {
             id: videoOut
@@ -268,7 +268,7 @@ Item {
             width: 450
             height: loginCol.implicitHeight + 64
             x: parent.width * 0.68 - width / 2
-            y: (parent.height - height) / 2 - 50
+            y: (parent.height - height) / 2 + 10
             transform: Translate { id: shakeT; x: 0 }
 
             SequentialAnimation {

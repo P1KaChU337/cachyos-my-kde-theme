@@ -186,6 +186,9 @@ Item {
     }
 
     // ────────────────────────────── background ──────────────────────────────
+    // opaque base so the greeter's own wallpaper never shows through while we load
+    Rectangle { anchors.fill: parent; color: "#1b1621" }
+
     Item {
         id: bgSource
         anchors.fill: parent
@@ -194,9 +197,9 @@ Item {
 
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("bg.png")
+            source: Qt.resolvedUrl("bg.png")   // first frame of bg.mp4 → seamless switch to video
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: false
             sourceSize.width: lockScreenUi.width
         }
         VideoOutput {
@@ -531,7 +534,7 @@ Item {
             height: loginCol.implicitHeight + 64
             readonly property real baseX: parent.width * 0.68 - width / 2
             x: baseX + (lockScreenUi.act ? 0 : 60)
-            y: (parent.height - height) / 2 - 50
+            y: (parent.height - height) / 2 + 10
             opacity: lockScreenUi.act ? 1 : 0
             visible: opacity > 0
             Behavior on x { NumberAnimation { duration: 550; easing.type: Easing.OutQuint } }

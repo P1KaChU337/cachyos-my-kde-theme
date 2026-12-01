@@ -19,7 +19,7 @@ mkdir -p "$DST/assets" "$DST/fonts"
 if [ -f "$VIDEO" ]; then
     echo "==> Фон: $VIDEO"
     cp "$VIDEO" "$DST/assets/bg.mp4"
-    ffmpeg -v error -y -ss 2 -i "$VIDEO" -frames:v 1 -q:v 3 "$DST/assets/bg.jpg"
+    ffmpeg -v error -y -i "$VIDEO" -frames:v 1 -q:v 3 "$DST/assets/bg.jpg"
 else
     echo "Внимание: видео $VIDEO не найдено — будет однотонный фон (поставь обои: ./install.sh --wallpapers)"
 fi
